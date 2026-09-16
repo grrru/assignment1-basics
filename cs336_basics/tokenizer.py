@@ -1,7 +1,10 @@
 from collections.abc import Iterable, Iterator
 import json
+import re
 
+from cs336_basics import common
 from cs336_basics.common import CHAR_TO_BYTE
+from cs336_basics.result_train_bpe_expts_owt import vocab
 
 
 class Tokenizer:
@@ -12,10 +15,14 @@ class Tokenizer:
         self.merges = merges
         if special_tokens is None:
             special_tokens = []
+
+        special_tokens.sort(key=len, reverse=True)
         self.special_tokens = special_tokens
+        self.special_tokens_re = re.compile(f"({'|'.join(map(re.escape, special_tokens))})")
 
     @classmethod
     def from_files(cls, vocab_filepath: str, merges_filepath: str, special_tokens: list[str] | None = None):
+        # 1. vocab
         vocab: dict[int, bytes] = {}
         with open(file=vocab_filepath, encoding="utf-8") as f:
             raw_vocab: dict[str, int] = json.load(f)
@@ -23,6 +30,7 @@ class Tokenizer:
         for k, id in raw_vocab.items():
             vocab[id] = b"".join([CHAR_TO_BYTE[s].to_bytes() for s in k])
 
+        # 2. merges
         merges: list[tuple[bytes, bytes]] = []
         with open(file=merges_filepath, encoding="utf-8") as f:
             for line in f:
@@ -44,6 +52,19 @@ class Tokenizer:
         """
         Enocde an input text into a sequence of token IDs.
         """
+        tli: list[str] = self.special_tokens_re.split(text)
+
+        res: list[int] = []
+        for i in range(len(tli)):
+            seq = tli[i]
+            if i % 2 == 1:
+                # special_tokens
+                res.append(vocab[seq])
+                continue
+
+            for match in re.finditer(pattern=common.PRE_TOKENIZATION_PATTERN, string=seq):
+                tokens = match.group()
+                continue
 
         pass
 
@@ -69,3 +90,11 @@ class Tokenizer:
             res.append(self.vocab[id].decode(encoding="utf-8", errors="replace"))
 
         return "".join(res)
+
+
+if __name__ == "__main__":
+    tokenizer = Tokenizer.from_files(
+        "artifacts/examples_vocab.json",
+        "artifacts/examples_merges.txt",
+        ["<|endoftext|>", "<|endoftext|><|endoftext|>"],
+    )

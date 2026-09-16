@@ -12,9 +12,6 @@ import regex
 from cs336_basics import common
 
 
-PAT = r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+"""
-
-
 class Pair:
     p: tuple[bytes, bytes]
 
@@ -62,14 +59,18 @@ def train_bpe(
                 futures: list[Future[Counter[str]]] = []
 
                 for start, end in zip(boundaries[:-1], boundaries[1:]):
-                    futures.append(executor.submit(match_chunk_PAT, input_path, start, end, special_token_pat, PAT))
+                    futures.append(
+                        executor.submit(
+                            match_chunk_PAT, input_path, start, end, special_token_pat, common.PRE_TOKENIZATION_PATTERN
+                        )
+                    )
 
                 for future in futures:
                     str_pre_tokens.update(future.result())
         else:
             # special_tokens이 빈 경우 splitted가 한 글자씩 잘리는 걸 방지
             splitted_str = [f.read().decode("utf-8")]
-            str_pre_tokens.update(match_PAT(splitted_str, PAT))
+            str_pre_tokens.update(match_PAT(splitted_str, common.PRE_TOKENIZATION_PATTERN))
 
     # pre_tokens을 tuple이 아닌 list로 두어 merge 시 바로 수정 가능하도록 함.
     pre_tokens: list[list[bytes]] = []

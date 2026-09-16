@@ -12,3 +12,4 @@ def make_safety_byte_dicts() -> tuple[dict[int, str], dict[str, int]]:
 
 
 (BYTE_TO_CHAR, CHAR_TO_BYTE) = make_safety_byte_dicts()
+PRE_TOKENIZATION_PATTERN = r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+"""
