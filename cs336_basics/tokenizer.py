@@ -2,6 +2,8 @@ from collections.abc import Iterable, Iterator
 import json
 import re
 
+import regex
+
 from cs336_basics import common
 from cs336_basics.common import CHAR_TO_BYTE
 
@@ -84,7 +86,7 @@ class Tokenizer:
                 res.append(self.reverse_vocab[seq.encode("utf-8")])
                 continue
 
-            for match in re.finditer(pattern=common.PRE_TOKENIZATION_PATTERN, string=seq):
+            for match in regex.finditer(pattern=common.PRE_TOKENIZATION_PATTERN, string=seq):
                 tokens = match.group().encode("utf-8")
                 token_bytes = [tokens[i : i + 1] for i in range(len(tokens))]
                 print(token_bytes)
@@ -120,5 +122,7 @@ if __name__ == "__main__":
     tokenizer = Tokenizer.from_files(
         "artifacts/examples_vocab.json",
         "artifacts/examples_merges.txt",
-        ["<|endoftext|>", "<|endoftext|><|endoftext|>"],
+        ["<|endoftext|>"],
     )
+
+    tokenizer.encode("Hello World")
