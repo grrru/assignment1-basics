@@ -4,21 +4,39 @@ import re
 
 from cs336_basics import common
 from cs336_basics.common import CHAR_TO_BYTE
-from cs336_basics.result_train_bpe_expts_owt import vocab
 
 
 class Tokenizer:
     def __init__(
         self, vocab: dict[int, bytes], merges: list[tuple[bytes, bytes]], special_tokens: list[str] | None = None
     ) -> None:
+
         self.vocab = vocab
         self.merges = merges
+        self.reverse_vocab: dict[bytes, int] = {}
+        for k, v in vocab.items():
+            self.reverse_vocab[v] = k
+
         if special_tokens is None:
             special_tokens = []
 
+        # special_token validation
+        del_st: list[int] = []
+        for i in range(len(special_tokens) - 1, -1, -1):
+            st = special_tokens[i]
+            if st.encode("utf-8") not in self.reverse_vocab:
+                del_st.append(i)
+
+        for i in del_st:
+            del special_tokens[i]
+
         special_tokens.sort(key=len, reverse=True)
         self.special_tokens = special_tokens
-        self.special_tokens_re = re.compile(f"({'|'.join(map(re.escape, special_tokens))})")
+
+        if self.special_tokens:
+            self.special_tokens_re = re.compile(f"({'|'.join(map(re.escape, self.special_tokens))})")
+        else:
+            self.special_tokens_re = None
 
     @classmethod
     def from_files(cls, vocab_filepath: str, merges_filepath: str, special_tokens: list[str] | None = None):
@@ -52,18 +70,24 @@ class Tokenizer:
         """
         Enocde an input text into a sequence of token IDs.
         """
-        tli: list[str] = self.special_tokens_re.split(text)
+        tli: list[str] = []
+        if self.special_tokens_re is None:
+            tli.append(text)
+        else:
+            tli = self.special_tokens_re.split(text)
 
         res: list[int] = []
         for i in range(len(tli)):
             seq = tli[i]
             if i % 2 == 1:
                 # special_tokens
-                res.append(vocab[seq])
+                res.append(self.reverse_vocab[seq.encode("utf-8")])
                 continue
 
             for match in re.finditer(pattern=common.PRE_TOKENIZATION_PATTERN, string=seq):
-                tokens = match.group()
+                tokens = match.group().encode("utf-8")
+                token_bytes = [tokens[i : i + 1] for i in range(len(tokens))]
+                print(token_bytes)
                 continue
 
         pass
