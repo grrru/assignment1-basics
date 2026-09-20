@@ -89,16 +89,25 @@ class Tokenizer:
                 token_bytes = [tokens[i : i + 1] for i in range(len(tokens))]
 
                 # find merges
-                merged = True
-                while merged:
-                    merged = False
+                while True:
                     merge_bytes: list[bytes] = []
+                    merge_idx = len(self.merges)
+                    i = 0
+                    for i in range(len(token_bytes) - 1):
+                        if (token_bytes[i], token_bytes[i + 1]) in self.merges_dict:
+                            merge_idx = min(merge_idx, self.merges_dict.get((token_bytes[i], token_bytes[i + 1])))
+
+                    if merge_idx == len(self.merges):
+                        break
+
                     i = 0
                     while i < len(token_bytes):
-                        if i != len(token_bytes) - 1 and (token_bytes[i], token_bytes[i + 1]) in self.merges_dict:
+                        if (
+                            i != len(token_bytes) - 1
+                            and self.merges_dict.get((token_bytes[i], token_bytes[i + 1]), merge_idx + 1) <= merge_idx
+                        ):
                             merge_bytes.append(b"".join((token_bytes[i], token_bytes[i + 1])))
                             i += 2
-                            merged |= True
                         else:
                             merge_bytes.append(token_bytes[i])
                             i += 1
@@ -120,9 +129,7 @@ class Tokenizer:
         pass
 
     def decode(self, ids: list[int]) -> str:
-        """
-        Decode a sequence of token IDs into text.
-        """
+        """Decode a sequence of token IDs into text."""
         res: list[bytes] = []
         for id in ids:
             d_id = id
@@ -142,5 +149,6 @@ if __name__ == "__main__":
         ["<|endoftext|>"],
     )
 
-    test_string = "🙃"
-    print(tokenizer.decode(tokenizer.encode(test_string)))
+    test_string = "Hello, how are you?"
+    ids = tokenizer.encode(test_string)
+    print([tokenizer.decode([x]) for x in ids])
