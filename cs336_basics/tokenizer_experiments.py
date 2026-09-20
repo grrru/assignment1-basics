@@ -87,8 +87,26 @@ def c():
     """
     Estimate the throughput of your tokenizer (e.g., in bytes/second). How long would it take to
     tokenize the Pile dataset (825GB of text)?
-
     Deliverable:
+        100개 documents로 encoding한 결과, 4.6일 소요 예상.
+        4.60 days need for 825GB data
+        token caching은 dataset이 커질 수록 효과가 좋다.
+
+        after implementing token caching
+        attempt 1: 1092946.34bytes/s
+        attempt 2: 1559383.30bytes/s
+        attempt 3: 1472586.12bytes/s
+        attempt 4: 883191.93bytes/s
+        attempt 5: 1361249.69bytes/s
+        attempt 6: 1630615.86bytes/s
+        attempt 7: 1091383.51bytes/s
+        attempt 8: 1302729.01bytes/s
+        attempt 9: 1565381.49bytes/s
+        attempt 10: 1455129.26bytes/s
+        avg speed: 1275916.92bytes/s
+        7.48 days need for 825GB data
+        ==================================================
+        before implementing token caching
         attempt 1: 687191.25bytes/s
         attempt 2: 808352.10bytes/s
         attempt 3: 718145.40bytes/s
@@ -131,7 +149,7 @@ def test_tokenizer_compression_ratio(data_path: str, tokenizer: tokenizer.Tokeni
 
 
 def estimate_throughput(data_path: str, tokenizer: tokenizer.Tokenizer):
-    texts = get_sample_data(10, data_path)
+    texts = get_sample_data(100, data_path)
     total_bytes = 0
     total_times = 0.0
     for i in range(len(texts)):
@@ -164,6 +182,3 @@ def get_sample_data(n: int, data_path: str) -> list[str]:
             else:
                 text_buf += line
     return texts
-
-
-c()

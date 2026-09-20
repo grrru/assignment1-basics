@@ -38,6 +38,8 @@ class Tokenizer:
         else:
             self.special_tokens_re = None
 
+        self.token_cache: dict[bytes, list[int]] = {}
+
     @classmethod
     def from_files(cls, vocab_filepath: str, merges_filepath: str, special_tokens: list[str] | None = None):
         # 1. vocab
@@ -86,6 +88,10 @@ class Tokenizer:
 
             for match in regex.finditer(pattern=common.PRE_TOKENIZATION_PATTERN, string=seq):
                 tokens = match.group().encode("utf-8")
+                if tokens in self.token_cache:
+                    res.extend(self.token_cache.get(tokens))
+                    continue
+
                 token_bytes = [tokens[i : i + 1] for i in range(len(tokens))]
 
                 # find merges
@@ -114,8 +120,12 @@ class Tokenizer:
 
                     token_bytes = merge_bytes
 
+                ids: list[int] = []
                 for b in token_bytes:
-                    res.append(self.reverse_vocab.get(b))
+                    ids.append(self.reverse_vocab.get(b))
+
+                self.token_cache[tokens] = ids
+                res.extend(ids)
 
         return res
 
