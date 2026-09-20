@@ -79,9 +79,9 @@ class Tokenizer:
             tli = self.special_tokens_re.split(text)
 
         res: list[int] = []
-        for i in range(len(tli)):
-            seq = tli[i]
-            if i % 2 == 1:
+        for idx in range(len(tli)):
+            seq = tli[idx]
+            if idx % 2 == 1:
                 # special_tokens
                 res.append(self.reverse_vocab[seq.encode("utf-8")])
                 continue
@@ -89,10 +89,24 @@ class Tokenizer:
             for match in regex.finditer(pattern=common.PRE_TOKENIZATION_PATTERN, string=seq):
                 tokens = match.group().encode("utf-8")
                 token_bytes = [tokens[i : i + 1] for i in range(len(tokens))]
-                print(token_bytes)
-                continue
 
-        pass
+                # find merges
+                for merge in self.merges:
+                    merge_bytes: list[bytes] = []
+                    i = 0
+                    while i < len(token_bytes):
+                        if i != len(token_bytes) - 1 and (token_bytes[i], token_bytes[i + 1]) == merge:
+                            merge_bytes.append(b"".join(merge))
+                            i += 2
+                        else:
+                            merge_bytes.append(token_bytes[i])
+                            i += 1
+                    token_bytes = merge_bytes
+
+                for b in token_bytes:
+                    res.append(self.reverse_vocab.get(b))
+
+        return res
 
     def encode_iterable(self, iterable: Iterable[str]) -> Iterator[int]:
         """
@@ -120,9 +134,9 @@ class Tokenizer:
 
 if __name__ == "__main__":
     tokenizer = Tokenizer.from_files(
-        "artifacts/examples_vocab.json",
-        "artifacts/examples_merges.txt",
+        "artifacts/owt_vocab.json",
+        "artifacts/owt_merges.txt",
         ["<|endoftext|>"],
     )
 
-    tokenizer.encode("Hello World")
+    print(tokenizer.decode(tokenizer.encode("Hello World")))
