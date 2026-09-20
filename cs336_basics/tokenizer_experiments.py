@@ -90,6 +90,8 @@ def c():
     Deliverable:
         100개 documents로 encoding한 결과, 4.6일 소요 예상.
         4.60 days need for 825GB data
+
+        5000개 -> 1.74 days
         token caching은 dataset이 커질 수록 효과가 좋다.
 
         after implementing token caching
@@ -149,7 +151,7 @@ def test_tokenizer_compression_ratio(data_path: str, tokenizer: tokenizer.Tokeni
 
 
 def estimate_throughput(data_path: str, tokenizer: tokenizer.Tokenizer):
-    texts = get_sample_data(100, data_path)
+    texts = get_sample_data(5000, data_path)
     total_bytes = 0
     total_times = 0.0
     for i in range(len(texts)):
@@ -182,3 +184,6 @@ def get_sample_data(n: int, data_path: str) -> list[str]:
             else:
                 text_buf += line
     return texts
+
+
+c()
