@@ -126,7 +126,9 @@ class Tokenizer:
         This is required for memory-efficient tokenization of large files
         that we cannot directly load into memory.
         """
-        pass
+        for line in iterable:
+            for id in self.encode(line):
+                yield id
 
     def decode(self, ids: list[int]) -> str:
         """Decode a sequence of token IDs into text."""
