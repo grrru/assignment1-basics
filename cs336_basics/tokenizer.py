@@ -15,22 +15,20 @@ class Tokenizer:
 
         self.vocab = vocab
         self.merges = merges
-        self.reverse_vocab: dict[bytes, int] = {}
-        for k, v in vocab.items():
-            self.reverse_vocab[v] = k
+        self.reverse_vocab: dict[bytes, int] = {v: k for k, v in vocab.items()}
+        self.merges_dict: dict[tuple[bytes, bytes], int] = {merges[i]: i for i in range(len(merges))}
 
         if special_tokens is None:
             special_tokens = []
 
         # special_token validation
-        del_st: list[int] = []
-        for i in range(len(special_tokens) - 1, -1, -1):
-            st = special_tokens[i]
-            if st.encode("utf-8") not in self.reverse_vocab:
-                del_st.append(i)
-
-        for i in del_st:
-            del special_tokens[i]
+        del_st: list[int] = [
+            i
+            for i in range(len(special_tokens) - 1, -1, -1)
+            if special_tokens[i].encode("utf-8") not in self.reverse_vocab
+        ]
+        for del_i in del_st:
+            del special_tokens[del_i]
 
         special_tokens.sort(key=len, reverse=True)
         self.special_tokens = special_tokens
@@ -79,9 +77,9 @@ class Tokenizer:
             tli = self.special_tokens_re.split(text)
 
         res: list[int] = []
-        for idx in range(len(tli)):
-            seq = tli[idx]
-            if idx % 2 == 1:
+        for tli_i in range(len(tli)):
+            seq = tli[tli_i]
+            if tli_i % 2 == 1:
                 # special_tokens
                 res.append(self.reverse_vocab[seq.encode("utf-8")])
                 continue
@@ -91,16 +89,20 @@ class Tokenizer:
                 token_bytes = [tokens[i : i + 1] for i in range(len(tokens))]
 
                 # find merges
-                for merge in self.merges:
+                merged = True
+                while merged:
+                    merged = False
                     merge_bytes: list[bytes] = []
                     i = 0
                     while i < len(token_bytes):
-                        if i != len(token_bytes) - 1 and (token_bytes[i], token_bytes[i + 1]) == merge:
-                            merge_bytes.append(b"".join(merge))
+                        if i != len(token_bytes) - 1 and (token_bytes[i], token_bytes[i + 1]) in self.merges_dict:
+                            merge_bytes.append(b"".join((token_bytes[i], token_bytes[i + 1])))
                             i += 2
+                            merged |= True
                         else:
                             merge_bytes.append(token_bytes[i])
                             i += 1
+
                     token_bytes = merge_bytes
 
                 for b in token_bytes:
@@ -139,4 +141,5 @@ if __name__ == "__main__":
         ["<|endoftext|>"],
     )
 
-    print(tokenizer.decode(tokenizer.encode("Hello World")))
+    test_string = "🙃"
+    print(tokenizer.decode(tokenizer.encode(test_string)))
