@@ -123,15 +123,16 @@ class Tokenizer:
         """
         Decode a sequence of token IDs into text.
         """
-        res: list[str] = []
+        res: list[bytes] = []
         for id in ids:
+            d_id = id
             if id not in self.vocab:
                 print(f"Invalid id: {id}")
-                continue
+                d_id = 0
 
-            res.append(self.vocab[id].decode(encoding="utf-8", errors="replace"))
+            res.append(self.vocab[id])
 
-        return "".join(res)
+        return b"".join(res).decode(encoding="utf-8", errors="replace")
 
 
 if __name__ == "__main__":
