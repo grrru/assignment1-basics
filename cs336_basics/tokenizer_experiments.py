@@ -1,6 +1,8 @@
 import pathlib
 import time
 
+import numpy as np
+
 from cs336_basics import tokenizer
 
 FIXTURE_PATH = pathlib.Path(__file__).resolve().parent.parent
@@ -131,7 +133,104 @@ def d():
     development datasets into a sequence of integer token IDs. We’ll use this later to train our
     language model. We recommend serializing the token IDs as a NumPy array of datatype
     uint16. Why is uint16 an appropriate choice?
+
+    uint16은 0 ~ 65535까지의 값을 가질 수 있고 token 당 2bytes로 표현 가능한 정수다.
+    최대 65536 size의 vocab까지만 수용 가능하지만 이 정도 크기의 vocab은 현재 단계(TinyStories 10k, OWT 32k)에서 충분하기 때문에 효율적이다.
+
+    2026년 기준 프론티어 레벨에선 uint32 이상이 필요하다고 한다.
     """
+    # test_encoding_datasets_tinystories_valid()
+    test_encoding_datasets_tinystories_train()
+    test_encoding_datasets_owt_valid()
+    test_encoding_datasets_owt_train()
+
+
+def test_encoding_datasets_owt_valid():
+    MAX_BUF: int = 10_000
+    with (
+        open("data/owt_valid.txt", encoding="utf-8") as f,
+        open("artifacts/owt_valid.uint16.bin", "wb") as out,
+    ):
+        token_buf: list[int] = []
+        for token_id in owt_tokenizer.encode_iterable(f):
+            token_buf.append(token_id)
+            if len(token_buf) == MAX_BUF:
+                np.array(token_buf, dtype=np.uint16).tofile(out)
+                token_buf.clear()
+
+        np.array(token_buf, dtype=np.uint16).tofile(out)
+
+    # validation
+    arr = np.memmap("artifacts/owt_valid.uint16.bin", mode="r", dtype=np.uint16)
+    print(len(arr))
+    print(arr.max())
+    print(owt_tokenizer.decode(arr[:200].tolist()))
+
+
+def test_encoding_datasets_owt_train():
+    MAX_BUF: int = 10_000
+    with (
+        open("data/owt_train.txt", encoding="utf-8") as f,
+        open("artifacts/owt_train.uint16.bin", "wb") as out,
+    ):
+        token_buf: list[int] = []
+        for token_id in owt_tokenizer.encode_iterable(f):
+            token_buf.append(token_id)
+            if len(token_buf) == MAX_BUF:
+                np.array(token_buf, dtype=np.uint16).tofile(out)
+                token_buf.clear()
+
+        np.array(token_buf, dtype=np.uint16).tofile(out)
+
+    # validation
+    arr = np.memmap("artifacts/owt_train.uint16.bin", mode="r", dtype=np.uint16)
+    print(len(arr))
+    print(arr.max())
+    print(owt_tokenizer.decode(arr[:200].tolist()))
+
+
+def test_encoding_datasets_tinystories_train():
+    MAX_BUF: int = 10_000
+    with (
+        open("data/TinyStoriesV2-GPT4-train.txt", encoding="utf-8") as f,
+        open("artifacts/TinyStories_train.uint16.bin", "wb") as out,
+    ):
+        token_buf: list[int] = []
+        for token_id in tiny_tokenizer.encode_iterable(f):
+            token_buf.append(token_id)
+            if len(token_buf) == MAX_BUF:
+                np.array(token_buf, dtype=np.uint16).tofile(out)
+                token_buf.clear()
+
+        np.array(token_buf, dtype=np.uint16).tofile(out)
+
+    # validation
+    arr = np.memmap("artifacts/TinyStories_train.uint16.bin", mode="r", dtype=np.uint16)
+    print(len(arr))
+    print(arr.max())
+    print(tiny_tokenizer.decode(arr[:200].tolist()))
+
+
+def test_encoding_datasets_tinystories_valid():
+    MAX_BUF: int = 10_000
+    with (
+        open("data/TinyStoriesV2-GPT4-valid.txt", encoding="utf-8") as f,
+        open("artifacts/TinyStories_valid.uint16.bin", "wb") as out,
+    ):
+        token_buf: list[int] = []
+        for token_id in tiny_tokenizer.encode_iterable(f):
+            token_buf.append(token_id)
+            if len(token_buf) == MAX_BUF:
+                np.array(token_buf, dtype=np.uint16).tofile(out)
+                token_buf.clear()
+
+        np.array(token_buf, dtype=np.uint16).tofile(out)
+
+    # validation
+    arr = np.memmap("artifacts/TinyStories_valid.uint16.bin", mode="r", dtype=np.uint16)
+    print(len(arr))
+    print(arr.max())
+    print(tiny_tokenizer.decode(arr[:200].tolist()))
 
 
 def test_tokenizer_compression_ratio(data_path: str, tokenizer: tokenizer.Tokenizer):
@@ -186,4 +285,4 @@ def get_sample_data(n: int, data_path: str) -> list[str]:
     return texts
 
 
-c()
+d()
