@@ -88,7 +88,13 @@ def run_swiglu(
     # swiglu.w1.weight.data = w1_weight
     # swiglu.w2.weight.data = w2_weight
     # swiglu.w3.weight.data = w3_weight
-    raise NotImplementedError
+
+    s = model.SwiGLU(d_model, d_ff)
+    s.w1.weight.data = w1_weight
+    s.w2.weight.data = w2_weight
+    s.w3.weight.data = w3_weight
+
+    return s.forward(in_features)
 
 
 def run_scaled_dot_product_attention(
@@ -399,7 +405,7 @@ def run_silu(in_features: Float[Tensor, " ..."]) -> Float[Tensor, " ..."]:
         Float[Tensor,"..."]: of with the same shape as `in_features` with the output of applying
         SiLU to each element.
     """
-    raise NotImplementedError
+    return model.swish(in_features)
 
 
 def run_get_batch(

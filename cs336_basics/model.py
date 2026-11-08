@@ -90,3 +90,25 @@ class RMSNorm(nn.Module):
         ms = einops.reduce(x**2, "... d -> ... 1", "mean")
         x_normed = x * torch.rsqrt(ms + self.eps) * self.weight
         return x_normed.to(in_dtype)
+
+
+class SwiGLU(nn.Module):
+    """
+    Problem (positionwise_feedforward): Implement the position-wise feed-forward network (2 points)
+    Deliverable: Implement the SwiGLU feed-forward network, composed of a SiLU activation function and a GLU.
+    """
+
+    def __init__(self, d_model: int, d_ff: int) -> None:
+        super().__init__()
+        self.w1 = Linear(d_model, d_ff)
+        self.w2 = Linear(d_ff, d_model)
+        self.w3 = Linear(d_model, d_ff)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        silu_w1_forward = swish(self.w1.forward(x))
+        w3_forward = self.w3.forward(x)
+        return self.w2.forward(silu_w1_forward * w3_forward)
+
+
+def swish(x: torch.Tensor) -> torch.Tensor:
+    return x * torch.sigmoid(x)
