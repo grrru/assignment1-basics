@@ -112,3 +112,48 @@ class SwiGLU(nn.Module):
 
 def swish(x: torch.Tensor) -> torch.Tensor:
     return x * torch.sigmoid(x)
+
+
+class RotaryPositionalEmbedding(nn.Module):
+    """
+    Problem (rope): Implement RoPE (2 points)
+    Deliverable: Implement a class RotaryPositionalEmbedding that applies RoPE to the input tensor.
+    """
+
+    def __init__(self, theta: float, d_k: int, max_seq_len: int, device: torch.device | None = None):
+        """
+        theta: Θ value for the RoPE
+        d_k: dimension of query and key vectors
+        max_seq_len: Maximum sequence length that will be input
+        device: Device to store the buffer on
+        """
+        super().__init__()
+        self.theta = theta
+
+        pos = torch.arange(0, max_seq_len, 1, device=device)
+        freq = 1 / (theta ** (torch.arange(0, d_k - 1, 2, dtype=torch.float32, device=device) / d_k))
+
+        angle = torch.outer(pos, freq)
+
+        self.register_buffer(name="cos", tensor=torch.cos(angle), persistent=False)
+        self.register_buffer(name="sin", tensor=torch.sin(angle), persistent=False)
+
+    def forward(self, x: torch.Tensor, token_positions: torch.Tensor) -> torch.Tensor:
+        """
+        Process an input tensor of shape (..., seq_len, d_k) and return a tensor of the same shape.
+        You should assume that the token positions are a tensor of shape (..., seq_len) specifying the token positions
+        of x along the sequence dimension.
+        """
+        c = self.cos[token_positions]
+        s = self.sin[token_positions]
+
+        x_div = einops.rearrange(x, "... (d two) -> ... d two", two=2)
+        a = x_div[..., 0]
+        b = x_div[..., 1]
+
+        a_rot = a * c - b * s
+        b_rot = a * s + b * c
+
+        res = torch.stack((a_rot, b_rot), dim=-1)
+
+        return einops.rearrange(res, "... d two -> ... (d two)", two=2)
