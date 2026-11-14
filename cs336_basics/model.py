@@ -157,3 +157,15 @@ class RotaryPositionalEmbedding(nn.Module):
         res = torch.stack((a_rot, b_rot), dim=-1)
 
         return einops.rearrange(res, "... d two -> ... (d two)", two=2)
+
+
+class Softmax(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+    def forward(self, x: torch.Tensor, dim: int) -> torch.Tensor:
+        max_val, _ = torch.max(x, dim=dim, keepdim=True)
+        x_stability = torch.exp(x - max_val)
+        x_sum = torch.sum(x_stability, dim=dim, keepdim=True)
+
+        return x_stability / x_sum
