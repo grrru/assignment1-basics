@@ -159,13 +159,31 @@ class RotaryPositionalEmbedding(nn.Module):
         return einops.rearrange(res, "... d two -> ... (d two)", two=2)
 
 
-class Softmax(nn.Module):
-    def __init__(self):
-        super().__init__()
+def softmax(x: torch.Tensor, dim: int) -> torch.Tensor:
+    max_val, _ = torch.max(x, dim=dim, keepdim=True)
+    x_stability = torch.exp(x - max_val)
+    x_sum = torch.sum(x_stability, dim=dim, keepdim=True)
 
-    def forward(self, x: torch.Tensor, dim: int) -> torch.Tensor:
-        max_val, _ = torch.max(x, dim=dim, keepdim=True)
-        x_stability = torch.exp(x - max_val)
-        x_sum = torch.sum(x_stability, dim=dim, keepdim=True)
+    return x_stability / x_sum
 
-        return x_stability / x_sum
+
+def scaled_dot_product_attention(Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    """
+    Args:
+        Q: (batch_size, ..., seq_len, d_k) float tensor
+        K: (batch_size, ..., seq_len, d_k) float tensor
+        V: (batch_size, ..., seq_len, d_v) float tensor
+        mask: (seq_len, seq_len) bool tensor
+    Return:
+        (batch_size, ..., seq_len, d_v)
+    """
+
+    K_T = einops.rearrange(K, "... seq_len d_k -> ... d_k seq_len")
+    d_k = Q.size(dim=-1)
+    pre_softmax = (Q @ K_T) / math.sqrt(d_k)
+    if mask is not None:
+        pre_softmax = torch.where(mask, pre_softmax, float("-inf"))
+
+    softmaxd = softmax(pre_softmax, -1)
+
+    return softmaxd @ V
