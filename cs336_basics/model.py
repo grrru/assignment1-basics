@@ -167,7 +167,9 @@ def softmax(x: torch.Tensor, dim: int) -> torch.Tensor:
     return x_stability / x_sum
 
 
-def scaled_dot_product_attention(Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+def scaled_dot_product_attention(
+    Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: torch.Tensor | None = None
+) -> torch.Tensor:
     """
     Args:
         Q: (batch_size, ..., seq_len, d_k) float tensor
@@ -187,3 +189,39 @@ def scaled_dot_product_attention(Q: torch.Tensor, K: torch.Tensor, V: torch.Tens
     softmaxd = softmax(pre_softmax, -1)
 
     return softmaxd @ V
+
+
+class MultiHeadAttention(nn.Module):
+    def __init__(self, d_model: int, num_heads: int, device: torch.device | None = None):
+        """
+        Args:
+            d_model: Dimensionality of the Transformer block inputs.
+            num_heads: Number of heads to use in multi-head self-attention.
+        """
+        super().__init__()
+
+        self.d_model = d_model
+        self.num_heads = num_heads
+
+        self.q_proj = Linear(in_features=d_model, out_features=d_model, device=device)
+        self.k_proj = Linear(in_features=d_model, out_features=d_model, device=device)
+        self.v_proj = Linear(in_features=d_model, out_features=d_model, device=device)
+        self.o_proj = Linear(in_features=d_model, out_features=d_model, device=device)
+
+    def multihead_self_attention(self, x: torch.Tensor) -> torch.Tensor:
+        Q = einops.rearrange(
+            self.q_proj.forward(x), "... seq_len (num_heads d_k) -> ... num_heads seq_len d_k", num_heads=self.num_heads
+        )
+        K = einops.rearrange(
+            self.k_proj.forward(x), "... seq_len (num_heads d_k) -> ... num_heads seq_len d_k", num_heads=self.num_heads
+        )
+        V = einops.rearrange(
+            self.v_proj.forward(x), "... seq_len (num_heads d_v) -> ... num_heads seq_len d_v", num_heads=self.num_heads
+        )
+
+        d_k = Q.size(dim=-1)
+        seq_len = Q.size(dim=-2)
+
+        mask = torch.tril(torch.ones((seq_len, seq_len), device=x.device)).bool()
+
+        pass
