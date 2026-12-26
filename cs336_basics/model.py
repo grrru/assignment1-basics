@@ -219,7 +219,7 @@ class MultiHeadAttention(nn.Module):
         if theta is not None and max_seq_len is not None:
             self.rope = RotaryPositionalEmbedding(theta, d_model // num_heads, max_seq_len)
 
-    def multihead_self_attention(
+    def forward(
         self,
         x: torch.Tensor,
         token_positions: torch.Tensor | None = None,
@@ -271,7 +271,7 @@ class TransformerBlock(nn.Module):
             seq_len = x.shape[-2]
             token_positions = [i for i in range(seq_len)]
 
-        self_attn = self.mha.multihead_self_attention(x=norm1, token_positions=token_positions) + x
+        self_attn = self.mha.forward(x=norm1, token_positions=token_positions) + x
 
         norm2 = self.rms_norm_2.forward(self_attn)
 

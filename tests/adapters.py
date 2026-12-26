@@ -159,7 +159,7 @@ def run_multihead_self_attention(
         }
     )
 
-    return mha.multihead_self_attention(x=in_features)
+    return mha.forward(x=in_features)
 
 
 def run_multihead_self_attention_with_rope(
@@ -209,7 +209,7 @@ def run_multihead_self_attention_with_rope(
         }
     )
 
-    return mha.multihead_self_attention(x=in_features, token_positions=token_positions)
+    return mha.forward(x=in_features, token_positions=token_positions)
 
 
 def run_rope(
