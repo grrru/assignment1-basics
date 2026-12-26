@@ -196,6 +196,8 @@ class MultiHeadAttention(nn.Module):
         self,
         d_model: int,
         num_heads: int,
+        theta: float | None = None,
+        max_seq_len: int | None = None,
         device: torch.device | None = None,
     ):
         """
@@ -213,12 +215,14 @@ class MultiHeadAttention(nn.Module):
         self.v_proj = Linear(in_features=d_model, out_features=d_model, device=device)
         self.o_proj = Linear(in_features=d_model, out_features=d_model, device=device)
 
+        self.rope = None
+        if theta is not None and max_seq_len is not None:
+            self.rope = RotaryPositionalEmbedding(theta, d_model // num_heads, max_seq_len)
+
     def multihead_self_attention(
         self,
         x: torch.Tensor,
         token_positions: torch.Tensor | None = None,
-        theta: float | None = None,
-        max_seq_len: int | None = None,
     ) -> torch.Tensor:
         Q = einops.rearrange(
             self.q_proj.forward(x), "... seq_len (num_heads d_k) -> ... num_heads seq_len d_k", num_heads=self.num_heads
@@ -234,10 +238,9 @@ class MultiHeadAttention(nn.Module):
         seq_len = Q.size(dim=-2)
         mask = torch.tril(torch.ones((seq_len, seq_len), device=x.device)).bool()
 
-        if token_positions is not None and theta is not None and max_seq_len is not None:
-            rope = RotaryPositionalEmbedding(theta=theta, d_k=d_k, max_seq_len=max_seq_len)
-            Q = rope.forward(Q, token_positions)
-            K = rope.forward(K, token_positions)
+        if self.rope is not None and token_positions is not None:
+            Q = self.rope.forward(Q, token_positions)
+            K = self.rope.forward(K, token_positions)
 
         att = scaled_dot_product_attention(Q, K, V, mask)
         att = einops.rearrange(
