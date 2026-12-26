@@ -408,7 +408,41 @@ def run_transformer_lm(
         Float[Tensor, "batch_size sequence_length vocab_size"]: Tensor with the predicted unnormalized
         next-word distribution for each token.
     """
-    raise NotImplementedError
+    tlm = model.TransformerLM(
+        vocab_size=vocab_size,
+        context_length=context_length,
+        d_model=d_model,
+        num_layers=num_layers,
+        num_heads=num_heads,
+        d_ff=d_ff,
+        rope_theta=rope_theta,
+    )
+    # print("tlm : ", tlm.state_dict().keys())
+    """
+    odict_keys(['token_embeddings.weight', 'layers.0.rms_norm_1.weight', 'layers.0.rms_norm_2.weight', 'layers.0.mha.q_proj.weight', 'layers.0.mha.k_proj.weight', 'layers.0.mha.v_proj.weight', 'layers.0.mha.o_proj.weight', 'layers.0.swiglu.w1.weight', 'layers.0.swiglu.w2.weight', 'layers.0.swiglu.w3.weight', 'layers.1.rms_norm_1.weight', 'layers.1.rms_norm_2.weight', 'layers.1.mha.q_proj.weight', 'layers.1.mha.k_proj.weight', 'layers.1.mha.v_proj.weight', 'layers.1.mha.o_proj.weight', 'layers.1.swiglu.w1.weight', 'layers.1.swiglu.w2.weight', 'layers.1.swiglu.w3.weight', 'layers.2.rms_norm_1.weight', 'layers.2.rms_norm_2.weight', 'layers.2.mha.q_proj.weight', 'layers.2.mha.k_proj.weight', 'layers.2.mha.v_proj.weight', 'layers.2.mha.o_proj.weight', 'layers.2.swiglu.w1.weight', 'layers.2.swiglu.w2.weight', 'layers.2.swiglu.w3.weight', 'ln_final.weight', 'lm_head.weight'])
+    """
+
+    weight_dict = {}
+    for n in range(num_layers):
+        weight_dict[f"layers.{n}.rms_norm_1.weight"] = weights[f"layers.{n}.ln1.weight"]
+        weight_dict[f"layers.{n}.rms_norm_2.weight"] = weights[f"layers.{n}.ln2.weight"]
+
+        weight_dict[f"layers.{n}.mha.q_proj.weight"] = weights[f"layers.{n}.attn.q_proj.weight"]
+        weight_dict[f"layers.{n}.mha.k_proj.weight"] = weights[f"layers.{n}.attn.k_proj.weight"]
+        weight_dict[f"layers.{n}.mha.v_proj.weight"] = weights[f"layers.{n}.attn.v_proj.weight"]
+        weight_dict[f"layers.{n}.mha.o_proj.weight"] = weights[f"layers.{n}.attn.output_proj.weight"]
+
+        weight_dict[f"layers.{n}.swiglu.w1.weight"] = weights[f"layers.{n}.ffn.w1.weight"]
+        weight_dict[f"layers.{n}.swiglu.w2.weight"] = weights[f"layers.{n}.ffn.w2.weight"]
+        weight_dict[f"layers.{n}.swiglu.w3.weight"] = weights[f"layers.{n}.ffn.w3.weight"]
+
+    weight_dict["token_embeddings.weight"] = weights["token_embeddings.weight"]
+    weight_dict["lm_head.weight"] = weights["lm_head.weight"]
+    weight_dict["ln_final.weight"] = weights["ln_final.weight"]
+
+    tlm.load_state_dict(weight_dict)
+
+    return tlm.forward(in_indices)
 
 
 def run_rmsnorm(

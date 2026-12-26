@@ -276,3 +276,38 @@ class TransformerBlock(nn.Module):
         norm2 = self.rms_norm_2.forward(self_attn)
 
         return self.swiglu.forward(norm2) + self_attn
+
+
+class TransformerLM(nn.Module):
+    def __init__(
+        self,
+        vocab_size: int,
+        context_length: int,
+        d_model: int,
+        num_layers: int,
+        num_heads: int,
+        d_ff: int,
+        rope_theta: float,
+    ) -> None:
+        super().__init__()
+
+        self.token_embeddings = Embedding(num_embeddings=vocab_size, embedding_dim=d_model)
+        self.layers = nn.ModuleList(
+            [
+                TransformerBlock(
+                    d_model=d_model, num_heads=num_heads, d_ff=d_ff, max_seq_len=context_length, theta=rope_theta
+                )
+                for _ in range(num_layers)
+            ]
+        )
+        self.ln_final = RMSNorm(d_model=d_model)
+        self.lm_head = Linear(in_features=d_model, out_features=vocab_size)
+
+    def forward(self, in_indicies: torch.Tensor) -> torch.Tensor:
+        x = self.token_embeddings.forward(in_indicies)
+
+        for tb in self.layers:
+            x = tb(x)
+
+        x = self.ln_final(x)
+        return self.lm_head.forward(x)
