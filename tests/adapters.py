@@ -306,7 +306,27 @@ def run_transformer_block(
         Float[Tensor, "batch sequence_length d_model"] Tensor with the output of
         running the Transformer block on the input features while using RoPE.
     """
-    raise NotImplementedError
+
+    tb = model.TransformerBlock(d_model=d_model, num_heads=num_heads, d_ff=d_ff, max_seq_len=max_seq_len, theta=theta)
+    # print("tb keys: ", tb.state_dict().keys())
+    """
+    odict_keys(['rms_norm_1.weight', 'rms_norm_2.weight', 'mha.q_proj.weight', 'mha.k_proj.weight', 'mha.v_proj.weight', 'mha.o_proj.weight', 'swiglu.w1.weight', 'swiglu.w2.weight', 'swiglu.w3.weight'])
+    """
+    tb.load_state_dict(
+        {
+            "rms_norm_1.weight": weights.get("ln1.weight"),
+            "rms_norm_2.weight": weights.get("ln2.weight"),
+            "mha.q_proj.weight": weights.get("attn.q_proj.weight"),
+            "mha.k_proj.weight": weights.get("attn.k_proj.weight"),
+            "mha.v_proj.weight": weights.get("attn.v_proj.weight"),
+            "mha.o_proj.weight": weights.get("attn.output_proj.weight"),
+            "swiglu.w1.weight": weights.get("ffn.w1.weight"),
+            "swiglu.w2.weight": weights.get("ffn.w2.weight"),
+            "swiglu.w3.weight": weights.get("ffn.w3.weight"),
+        }
+    )
+
+    return tb.forward(x=in_features)
 
 
 def run_transformer_lm(

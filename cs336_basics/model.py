@@ -248,3 +248,31 @@ class MultiHeadAttention(nn.Module):
         )
 
         return self.o_proj.forward(att)
+
+
+class TransformerBlock(nn.Module):
+    def __init__(self, d_model: int, num_heads: int, d_ff: int, max_seq_len: int, theta: float) -> None:
+        super().__init__()
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.d_ff = d_ff
+        self.max_seq_len = max_seq_len
+        self.theta = theta
+
+        self.rms_norm_1 = RMSNorm(d_model=d_model)
+        self.rms_norm_2 = RMSNorm(d_model=d_model)
+        self.mha = MultiHeadAttention(d_model=d_model, num_heads=num_heads, theta=theta, max_seq_len=max_seq_len)
+        self.swiglu = SwiGLU(d_model=d_model, d_ff=d_ff)
+
+    def forward(self, x: torch.Tensor, token_positions: torch.Tensor | None = None) -> torch.Tensor:
+        norm1 = self.rms_norm_1.forward(x)
+
+        if token_positions is None:
+            seq_len = x.shape[-2]
+            token_positions = [i for i in range(seq_len)]
+
+        self_attn = self.mha.multihead_self_attention(x=norm1, token_positions=token_positions) + x
+
+        norm2 = self.rms_norm_2.forward(self_attn)
+
+        return self.swiglu.forward(norm2) + self_attn
