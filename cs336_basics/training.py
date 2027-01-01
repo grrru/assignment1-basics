@@ -25,7 +25,7 @@ if __name__ == "__main__":
     """
 
     class SGD(torch.optim.Optimizer):
-        def __init__(self, params, lr=1e-3):
+        def __init__(self, params, lr=1e3):
             if lr < 0:
                 raise ValueError(f"Invalid learning rate: {lr}")
             defaults = {"lr": lr}
@@ -47,10 +47,17 @@ if __name__ == "__main__":
 
             return loss
 
+    torch.manual_seed(0)
     weights = torch.nn.Parameter(5 * torch.randn((10, 10)))
-    opt = SGD([weights], lr=1)
+    opt = SGD([weights], lr=1e3)
 
-    for t in range(100):
+    # learning rate가 너무 크면 발산하고 적당히 작은 값을 찾아야 함.
+    # 1: 21.7398738861084
+    # 1e1: 3.530749559402466
+    # 1e2: 2.4356700493370243e-23
+    # 1e3: 2.4350125357331907e+18
+
+    for t in range(10):
         opt.zero_grad()  # Reset the gradients for all learnable parameters.
         loss = (weights**2).mean()  # Compute a scalar loss value.
         print(loss.cpu().item())
