@@ -26,7 +26,33 @@ class AdamW(torch.optim.Optimizer):
         super().__init__(params, defaults)
 
     def step(self, closure: Callable | None = None):
-        pass
+        loss = None if closure is None else closure()
+        for group in self.param_groups:  # len(param_groups) = 1
+            lr = group["lr"]
+            betas = group["betas"]
+            eps = group["eps"]
+            weight_decay = group["weight_decay"]
+
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+
+                state = self.state[p]
+                m = state.get("m", 0)  # first moment
+                v = state.get("v", 0)  # second moment
+                t = state.get("t", 1)  # iteration of number
+                grad = p.grad.data
+                lr_t = lr * math.sqrt(1 - betas[1] ** t) / (1 - betas[0] ** t)
+                p.data = p.data * (1 - lr * weight_decay)
+                m = betas[0] * m + (1 - betas[0]) * grad
+                v = betas[1] * v + (1 - betas[1]) * grad**2
+                p.data = p.data - lr_t * m / (torch.sqrt(v) + eps)
+
+                state["t"] = t + 1
+                state["m"] = m
+                state["v"] = v
+
+        return loss
 
 
 if __name__ == "__main__":
