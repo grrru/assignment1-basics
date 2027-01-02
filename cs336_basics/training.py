@@ -16,7 +16,17 @@ def cross_entropy(inputs: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
 
     entropies = -t + all
 
-    return torch.mean(input=entropies, dim=0)
+    return torch.mean(input=entropies)
+
+
+class AdamW(torch.optim.Optimizer):
+    def __init__(self, params, lr=1e-3, betas=[0.9, 0.95], eps=1e-8, weight_decay=0.01) -> None:
+
+        defaults = {"lr": lr, "betas": betas, "eps": eps, "weight_decay": weight_decay}
+        super().__init__(params, defaults)
+
+    def step(self, closure: Callable | None = None):
+        pass
 
 
 if __name__ == "__main__":
